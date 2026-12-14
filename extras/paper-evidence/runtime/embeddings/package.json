@@ -1,0 +1,1 @@
+{"name":"zoteus-embeddings","private":true,"type":"module","dependencies":{"@huggingface/transformers":"4.2.0"}}
