@@ -162,6 +162,8 @@ def main():
             raise ValueError("Not an evidence database")
         db.execute("PRAGMA application_id=0x5A455631")
         initialize(db)
+        if db.execute("SELECT 1 FROM meta WHERE key='ready'").fetchone():
+            raise ValueError("Refusing to modify a sealed snapshot")
         fingerprint = {
             "manifest": key(json.dumps(items, sort_keys=True)),
             "schema": "1",

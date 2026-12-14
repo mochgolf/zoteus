@@ -3,7 +3,7 @@
 import argparse
 import sqlite3
 from pathlib import Path
-from layout import read_json
+from layout import read_json, verify
 
 
 def require(value, reason):
@@ -48,7 +48,33 @@ def main():
             == db.execute("SELECT count(*) FROM evidence").fetchone(),
             "FTS mismatch",
         )
-        for v in ("native", "layout", "hybrid"):
+        meta = dict(db.execute("SELECT key,value FROM meta"))
+        require(
+            meta.get("schema") == "2"
+            and meta.get("sourceMode") in ("fixture", "library"),
+            "Enrich sources first",
+        )
+        registered = {
+            a: (i, sha, name) for a, i, sha, name in db.execute("SELECT * FROM sources")
+        }
+        require(
+            registered
+            == {
+                e["attachment"]: (e["key"], e["sha256"], verify(e).name)
+                for e in read_json(args.manifest)
+            },
+            "Source registry mismatch",
+        )
+        require(
+            not db.execute("""SELECT 1 FROM evidence e LEFT JOIN focus f ON f.id=e.id
+                   LEFT JOIN vectors fv ON f.digest=fv.digest LEFT JOIN vectors v ON v.digest=e.digest
+                   WHERE v.digest IS NULL OR (e.kind!='text' AND fv.digest IS NULL)""").fetchone(),
+            "Missing focus or passage",
+        )
+        variants = ["layout", "hybrid"]
+        if meta["sourceMode"] == "library":
+            variants.append("native")
+        for v in variants:
             done = db.execute("SELECT attachment FROM complete WHERE variant=?", (v,))
             require({k for (k,) in done} == set(sources), "Incomplete variant: " + v)
         for a, i, sha, p, q in db.execute(
