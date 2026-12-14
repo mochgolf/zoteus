@@ -1,0 +1,8 @@
+method,formula_enrichment,parse_s,median_2p_s,rss_gib,formula_ok,cells_ok,tables_ok,figures_ok,figures_caption_ok
+pym,default,12.4868,0.2893,0.2191,2,28,2,12,11
+flash,default,108.7472,1.0698,6.323,0,51,4,16,15
+basic,default,318.3931,10.1479,3.1171,21,179,7,11,10
+dl,on,615.2883,21.4925,2.9679,14,74,8,14,12
+rs,on,2736.6669,30.0867,4.6148,15,74,8,14,14
+dl,off,55.5502,2.2218,1.369,,74,8,14,12
+rs,off,29.3235,1.2858,1.2067,,74,8,14,14

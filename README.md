@@ -14,6 +14,9 @@ Zoteus gives Claude Desktop, claude.ai, ChatGPT, Claude Code, Cursor and any oth
 
 </div>
 
+> **CPU PDF evidence pilot · v1.26.2**
+> This fork adds opt-in equation, table and figure retrieval to local read-only stdio sessions. See the [build guide](extras/paper-evidence/README.md), [Linux runtime](extras/paper-evidence/runtime/README.md) and [研究记录与留出评测](extras/paper-evidence/research/2026-12-14/README.md). The npm and CI badges above refer to upstream.
+
 <img alt="Claude in the browser answering a question from a Zotero library through Zoteus: the question is typed, the Zoteus tools run, and the answer arrives with a verbatim passage, its page number, and APA references." src="docs/assets/demo.gif" width="800">
 
 <sub>A real session, 6 September 2026, against the maintainer's own library. Tool calls are shown as a time-lapse. The <a href="https://zoteus.com">full recording is on zoteus.com</a>.</sub>
