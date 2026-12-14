@@ -30,6 +30,7 @@ import {
   type ToolContextSource,
   type AnyToolDefinition,
 } from './registry/registry.js';
+import { evidenceTools } from './tools/paper-evidence.js';
 import { registerResources } from './resources/index.js';
 import { registerPrompts } from './prompts/index.js';
 import { searchFetchTools, tools } from './tools/index.js';
@@ -95,7 +96,8 @@ export function selectActiveTools(config: ZoteusConfig): AnyToolDefinition[] {
     ? tools.filter((t) => t.annotations?.readOnlyHint === true || t.name === 'zotero_index')
     : tools;
   // Both are read-only, so read-only mode keeps them too.
-  return config.searchFetchTools === true ? [...base, ...searchFetchTools] : base;
+  const active = config.evidencePath && config.readOnly ? [...base, ...evidenceTools] : base;
+  return config.searchFetchTools === true ? [...active, ...searchFetchTools] : active;
 }
 
 /**

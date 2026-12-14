@@ -202,7 +202,7 @@ function labelFor(backend: VersionBackend | undefined): string {
 }
 
 /** Reciprocal Rank Fusion of multiple ranked lists. */
-function rrf(lists: Array<Array<{ id: string }>>, k = 60): Array<{ id: string; score: number }> {
+export function rrf(lists: Array<Array<{ id: string }>>, k = 60): Array<{ id: string; score: number }> {
   const scores = new Map<string, number>();
   for (const list of lists) {
     list.forEach((hit, rank) => scores.set(hit.id, (scores.get(hit.id) ?? 0) + 1 / (k + rank + 1)));

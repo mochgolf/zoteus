@@ -114,6 +114,8 @@ export interface ZoteusConfig {
   oaFetch: boolean;
   /** Ceiling on entries accepted from one bibliographic file import. */
   importMaxEntries: number;
+  /** Local stdio only. Never accept a path or a scope from the MCP client. */
+  evidencePath?: string;
   dataDir: string;
   /**
    * The ZOTERO desktop app's data directory, whose `storage/<key>/` folders hold the

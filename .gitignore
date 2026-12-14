@@ -58,3 +58,11 @@ docs/superpowers/
 
 # Created by `npm pack`/`npm publish` from package-lock.json and removed after (scripts/shrinkwrap.mjs).
 npm-shrinkwrap.json
+
+# Offline PDF processing inputs, model data and evidence snapshots are private.
+extras/paper-evidence/__pycache__/
+extras/paper-evidence/work/
+extras/paper-evidence/*.sqlite*
+extras/paper-evidence/*.json
+extras/paper-evidence/*.png
+extras/paper-evidence/*.pdf

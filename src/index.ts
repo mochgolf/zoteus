@@ -53,6 +53,15 @@ async function main(): Promise<void> {
   }
 
   const config = withTransportDefaults(loadConfig(process.env), flag('http') !== undefined ? 'http' : 'stdio');
+  if (
+    flag('http') === undefined &&
+    config.readOnly &&
+    config.local === 'on' &&
+    config.embeddings === 'local' &&
+    process.env.ZOTEUS_EVIDENCE_DB
+  ) {
+    config.evidencePath = process.env.ZOTEUS_EVIDENCE_DB;
+  }
   const logger = createLogger(config.logLevel, config.logFormat, { file: config.logFile });
   // Held by loadConfig rather than printed there: it runs before this logger exists, and a
   // setting it could not use must not be the reason the server never starts (#18).
