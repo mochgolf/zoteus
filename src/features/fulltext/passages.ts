@@ -11,6 +11,11 @@ export interface Passage {
   pageApprox?: number;
   /** Exact page from PDF re-extraction (W1 precise_pages); set later by the tool. */
   page?: number;
+  lastPage?: number;
+  pageStatus?: 'exact' | 'estimated' | 'unknown';
+  evidenceId?: string;
+  vectorRank?: number;
+  wordRank?: number;
   score: number;
 }
 

@@ -109,6 +109,8 @@ export interface RenderedPage {
 }
 
 export interface RenderPagesOptions {
+  /** Optional crop in displayed PDF points, top left origin. */
+  region?: readonly [number, number, number, number];
   /** 1-based pages, in the order wanted; pages past the end are reported, not rendered. */
   pages: number[];
   /** Explicit resolution; absent means "fit DEFAULT_LONG_EDGE_PX". Capped by MAX_EDGE_PX. */
@@ -446,10 +448,19 @@ export async function renderPdfPages(
       for (const n of wanted) {
         const page = await doc.getPage(n);
         try {
-          const scale = renderScale(page.getViewport({ scale: 1 }), opts.dpi);
-          const viewport = page.getViewport({ scale });
-          const width = Math.max(1, Math.ceil(viewport.width));
-          const height = Math.max(1, Math.ceil(viewport.height));
+          const unit = page.getViewport({ scale: 1 });
+          const [left, top, right, bottom] = opts.region ?? [0, 0, unit.width, unit.height];
+          const x = Math.max(0, left);
+          const y = Math.max(0, top);
+          const w = Math.min(unit.width, right) - x;
+          const h = Math.min(unit.height, bottom) - y;
+          if (!Number.isFinite(w + h) || w <= 0 || h <= 0) throw Error('Empty PDF region');
+          const scale = opts.region && opts.dpi
+            ? Math.min(Math.max(MIN_DPI, opts.dpi) / 72, 432 / 72, MAX_EDGE_PX / Math.max(w, h))
+            : renderScale({ width: w, height: h }, opts.dpi);
+          const viewport = page.getViewport({ scale, offsetX: -x * scale, offsetY: -y * scale });
+          const width = Math.max(1, Math.ceil(w * scale));
+          const height = Math.max(1, Math.ceil(h * scale));
           const cc = newCanvas(doc, width, height);
           if ('error' in cc) return cc;
           try {

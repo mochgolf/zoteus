@@ -1,3 +1,4 @@
+import { snapshotPassages } from '../features/search/evidence-passages.js';
 import { z } from 'zod';
 import { join } from 'node:path';
 import { attachmentIdentity, provenance } from './common-output.js';
@@ -415,7 +416,7 @@ const getFulltext: ToolDefinition = {
           'Pages OCR read, when `ocr:true` ran: their text is a machine reading of a rendered picture, never the publisher\'s. Every other page with text carries a real text layer.',
         ),
       fileSource: z.string().optional().describe('Where the file was read from: the desktop app, local Zotero storage, or cloud storage.'),
-      pageSource: z.string().optional().describe('How page numbers were arrived at: "exact" from re-extraction, or an estimate.'),
+      pageSource: z.string().optional().describe('Per-result basis: exact, mixed, approximate or unknown. pageApprox is never an exact citation.'),
       totalChars: z.number().optional().describe('Characters the document holds.'),
       totalPages: z.number().optional().describe('Pages the document holds.'),
       indexedChars: z.number().optional().describe('Characters Zotero had indexed.'),
@@ -766,7 +767,17 @@ const getFulltext: ToolDefinition = {
     // --- passages mode ---
     if (args.query) {
       const maxPassages = args.max_passages ?? 5;
-      const ranked: Passage[] = await rankPassages({
+      // Use only verified, opt-in local snapshots. Preserve legacy handling outside the pilot.
+      let snapshot: Passage[] | undefined;
+      let snapshotFallback = false;
+      if (!library && fulltextSource === 'zotero' && ctx.config?.evidencePath) {
+        try {
+          snapshot = await snapshotPassages(ctx, resolved.parentKey, resolved.attachmentKey, content, args.query, maxPassages);
+        } catch {
+          snapshotFallback = true;
+        }
+      }
+      const ranked: Passage[] = snapshot ?? await rankPassages({
         content,
         query: args.query,
         maxPassages,
@@ -782,7 +793,7 @@ const getFulltext: ToolDefinition = {
           truncated = true;
           break;
         }
-        if (exact) {
+        if (!snapshot && exact) {
           // Two different questions, and the cheap one is also the exact one. When the text
           // IS these pages joined, the offset says the page outright. When it came from
           // Zotero's index instead, the offsets belong to a different string and the page
@@ -805,17 +816,21 @@ const getFulltext: ToolDefinition = {
             p.pageApprox = estimate;
           }
         }
+        p.pageStatus = p.page !== undefined ? 'exact' : p.pageApprox !== undefined ? 'estimated' : 'unknown';
         passages.push(p);
         used += p.text.length;
       }
+      const bases = new Set(passages.map(p => p.pageStatus));
+      const pageBasis = !passages.length ? pageSource : bases.size > 1 ? 'mixed' : bases.has('exact') ? 'exact'
+        : bases.has('estimated') ? 'approximate' : 'unknown';
       const summary =
         `${passages.length} passage(s) for "${args.query}" in ${args.item_key}` +
-        (totalPages ? ` (${pageSource} pages).` : '.') +
+        (totalPages ? ` (${pageBasis} pages).` : '.') +
         (truncated ? ' Some lower-ranked passages omitted (max_chars).' : '') +
         sourceNotice +
         degradeNotice;
       return okLibraryContent(
-        { ...base, mode: 'passages', pageSource, passages, truncated, notice: (sourceNotice + degradeNotice).trim() || undefined },
+        { ...base, mode: 'passages', pageSource: pageBasis, passages, truncated, retrieval: snapshot ? 'snapshot-hybrid' : snapshotFallback ? 'fallback' : 'fulltext', notice: (sourceNotice + degradeNotice).trim() || undefined },
         summary,
       );
     }

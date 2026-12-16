@@ -119,6 +119,23 @@ describe('renderPdfPages', () => {
     expect(g1).toBeGreaterThan(g0! + 100);
   });
 
+  it('renders the selected rectangle from the displayed top left, with a bounded scale', async () => {
+    const res = await renderPdfPages(figurePdf(), {
+      pages: [1], dpi: 600, format: 'png', region: [40, 60, 160, 150],
+    });
+    if ('error' in res && res.error.kind === 'unavailable') return;
+    expect('error' in res).toBe(false);
+    if ('error' in res) return;
+    const [pic] = res.rendered;
+    expect(pic).toMatchObject({ dpi: 432, width: 720, height: 540 });
+    const px = await pixels(pic!.bytes);
+    if (!px) return;
+    const low = px.at(12, 12);
+    const high = px.at(708, 528);
+    expect(high[0]!).toBeGreaterThan(low[0]! + 100);
+    expect(high[1]!).toBeGreaterThan(low[1]! + 100);
+  });
+
   it('caps the long edge at MAX_EDGE_PX and reports the dpi actually used', async () => {
     const res = await renderPdfPages(textPagePdf(), { pages: [1] });
     if ('error' in res) return;

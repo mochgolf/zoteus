@@ -77,3 +77,27 @@ export function sourceScope(db: DatabaseSync, root: string, variant: string, ite
   }
   return { allowed, excluded, indexed: rows.length };
 }
+
+/** Decode only the exact bytes that were validated. Never accept a path from an MCP caller. */
+export function verifiedPdf(root: string, src: Source, max: number) {
+  if (checkSource(root, src) !== 'verified') throw Error('Unverified PDF source');
+  const path = join(realpathSync(root), 'storage', src.attachment, src.filename);
+  if (realpathSync(path) !== path) throw Error('Unexpected PDF path');
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile()) throw Error('Unverified PDF source');
+    if (stat.size > max) return undefined;
+    const bytes = Buffer.alloc(stat.size);
+    for (let at = 0; at < bytes.length; ) {
+      const n = readSync(fd, bytes, at, bytes.length - at, null);
+      if (!n) throw Error('PDF changed during read');
+      at += n;
+    }
+    if (createHash('sha256').update(bytes).digest('hex') !== src.sha)
+      throw Error('PDF content changed');
+    return new Uint8Array(bytes);
+  } finally {
+    closeSync(fd);
+  }
+}
